@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Trash to Treasure - Edukasi Sampah Organik & Anorganik</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #1a4d2a 0%, #2e7d32 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Comic Neue', 'Fredoka One', system-ui, sans-serif;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Daun animasi latar */
+        .leaf-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .leaf {
+            position: absolute;
+            background: rgba(86, 185, 76, 0.25);
+            border-radius: 80% 0 80% 0;
+            width: 40px;
+            height: 40px;
+            transform: rotate(45deg);
+            animation: floatLeaf linear infinite;
+        }
+
+        @keyframes floatLeaf {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0.6;
+            }
+            100% {
+                transform: translateY(-20vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* container game utama */
+        .game-container {
+            position: relative;
+            z-index: 10;
+            background: rgba(245, 245, 220, 0.85);
+            backdrop-filter: blur(4px);
+            border-radius: 60px 60px 50px 50px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.3), inset 0 1px 3px rgba(255,255,200,0.8);
+            padding: 20px 25px 30px;
+            width: 100%;
+            max-width: 1300px;
+            transition: all 0.2s;
+            border: 2px solid #f5e7c8;
+        }
+
+        /* header */
+        .game-header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #2b5e2b, #c5e0b4);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 3px 3px 0 #d4c9a3;
+            letter-spacing: 2px;
+        }
+
+        .sub {
+            color: #3c5e2b;
+            font-weight: bold;
+            background: #fef7cf;
+            display: inline-block;
+            padding: 6px 20px;
+            border-radius: 40px;
+            font-size: 1rem;
+            margin-top: 5px;
+        }
+
+        /* score & timer */
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            background: #2c4822cc;
+            padding: 12px 20px;
+            border-radius: 50px;
+            margin: 15px 0;
+            color: #f9f2cf;
+            font-weight: bold;
+            backdrop-filter: blur(5px);
+        }
+
+        .score-box, .timer-box {
+            background: #1e3a1e;
+            padding: 5px 20px;
+            border-radius: 40px;
+            font-size: 1.5rem;
+            display: flex;
+            gap: 10px;
+            align-items: baseline;
+        }
+
+        .score-box span:first-child, .timer-box span:first-child {
+            font-size: 1rem;
+        }
+
+        /* area sampah utama (drag item) */
+        .trash-area {
+            background: #d9c8a9b3;
+            border-radius: 70px;
+            padding: 20px;
+            margin: 15px 0;
+            border: 3px dashed #6f4f2e;
+            box-shadow: inset 0 0 0 3px #fcf3da, 0 10px 15px rgba(0,0,0,0.1);
+        }
+
+        .trash-title {
+            text-align: center;
+            font-weight: bold;
+            color: #4b3b1e;
+            background: #fff0b5;
+            width: fit-content;
+            margin: -32px auto 15px auto;
+            padding: 6px 20px;
+            border-radius: 30px;
+            font-size: 1.2rem;
+        }
+
+        .items-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            min-height: 170px;
+        }
+
+        .trash-card {
+            background: #fdf8ed;
+            border-radius: 40px;
+            padding: 15px 12px;
+            width: 110px;
+            text-align: center;
+            cursor: grab;
+            transition: transform 0.2s ease, box-shadow 0.1s;
+            box-shadow: 0 8px 12px rgba(0,0,0,0.15);
+            border: 2px solid #b69264;
+            backdrop-filter: blur(2px);
+        }
+        .trash-card:active { cursor: grabbing; }
+        .trash-card.dragging { opacity: 0.6; transform: scale(0.97); }
+        .trash-card:hover { transform: translateY(-6px); background: #fff9e8; }
+
+        .trash-icon {
+            font-size: 3.5rem;
+        }
+        .trash-name {
+            font-weight: bold;
+            color: #3a2a1c;
+            margin-top: 5px;
+        }
+        .badge-type {
+            font-size: 0.7rem;
+            background: #d4c5a3;
+            border-radius: 20px;
+            padding: 2px 8px;
+            display: inline-block;
+            margin-top: 6px;
+        }
+
+        /* area 2 tong sampah */
+        .bins-area {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            margin: 25px 0 10px;
+        }
+
+        .bin {
+            flex: 1;
+            min-width: 200px;
+            background: #f4e9ce;
+            border-radius: 50px 50px 35px 35px;
+            padding: 18px 10px;
+            text-align: center;
+            transition: all 0.2s;
+            cursor: pointer;
+            border: 3px solid #8b6946;
+            box-shadow: 0 10px 0 #6b4e2e;
+            position: relative;
+        }
+        .bin:active { transform: translateY(4px); box-shadow: 0 6px 0 #6b4e2e;}
+
+        .bin-organic {
+            background: #d6e6c2;
+            border-top: 15px solid #3c8c40;
+        }
+        .bin-inorganic {
+            background: #cbdde8;
+            border-top: 15px solid #3a6ea5;
+        }
+
+        .bin-icon {
+            font-size: 3.2rem;
+        }
+        .bin h3 {
+            margin: 8px 0;
+            color: #2c3e1f;
+        }
+        .feedback-zone {
+            background: #2b4120bb;
+            border-radius: 60px;
+            margin-top: 20px;
+            padding: 12px;
+            text-align: center;
+            color: #f7f3cf;
+            font-weight: bold;
+            font-size: 1.2rem;
+            transition: 0.1s;
+        }
+
+        /* tombol reset */
+        .reset-btn {
+            background: #3c6b2f;
+            border: none;
+            padding: 10px 25px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #fef7cd;
+            border-radius: 40px;
+            margin-top: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+            width: 180px;
+            margin-left: auto;
+            margin-right: auto;
+            box-shadow: 0 5px 0 #1f3a17;
+        }
+        .reset-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #1f3a17; }
+
+        /* pesan kemenangan */
+        .win-toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffd966dd;
+            backdrop-filter: blur(12px);
+            padding: 15px 30px;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 1.3rem;
+            color: #2c4b1e;
+            z-index: 200;
+            border-left: 10px solid #2e7d32;
+            pointer-events: none;
+            transition: 0.2s;
+            box-shadow: 0 5px 20px green;
+        }
+
+        /* responsif */
+        @media (max-width: 700px) {
+            .game-container { padding: 15px; }
+            .trash-card { width: 85px; }
+            .trash-icon { font-size: 2.5rem; }
+            .bin { min-width: 140px; }
+            .stats { flex-direction: column; gap: 10px; align-items: center; }
+        }
+
+        button {
+            background: none;
+            border: none;
+        }
+        .audio-control {
+            background: #2d5a27;
+            border-radius: 30px;
+            padding: 6px 12px;
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+<div class="leaf-bg" id="leafBg"></div>
+
+<div class="game-container">
+    <div class="game-header">
+        <h1>🌿 TRASH to TREASURE 🍃</h1>
+        <div class="sub">Pilah Sampah Organik & Anorganik | Selamatkan Bumi!</div>
+        <div style="display: flex; justify-content: flex-end;">
+            <button id="audioToggle" class="audio-control">🎵 Musik Alam ON</button>
+        </div>
+    </div>
+
+    <div class="stats">
+        <div class="score-box">🏆 Skor: <span id="scoreValue">0</span> / <span id="totalItems">0</span></div>
+        <div class="timer-box">⏱️ Waktu: <span id="timerValue">45</span> detik</div>
+    </div>
+
+    <div class="trash-area">
+        <div class="trash-title">🗑️ Seret Sampah ke Tong yang Tepat 🗑️</div>
+        <div class="items-wrapper" id="trashContainer"></div>
+    </div>
+
+    <div class="bins-area">
+        <div class="bin bin-organic" data-type="organik" id="binOrganic">
+            <div class="bin-icon">🗑️🌱</div>
+            <h3>🐚 Sampah Organik</h3>
+            <p>Daun, Sisa Makanan, Kulit Buah</p>
+        </div>
+        <div class="bin bin-inorganic" data-type="anorganik" id="binInorganic">
+            <div class="bin-icon">♻️🏭</div>
+            <h3>🥤 Sampah Anorganik</h3>
+            <p>Plastik, Botol Kaca, Kaleng</p>
+        </div>
+    </div>
+
+    <div class="feedback-zone" id="feedbackMsg">
+        🌟 Seret sampah ke tong yang sesuai! 🌟
+    </div>
+    <button class="reset-btn" id="resetGame">🔄 Main Lagi / Reset</button>
+</div>
+
+<script>
+    // Data sampah (organik & anorganik)
+    const trashItemsData = [
+        { id: 0, name: "🍌 Kulit Pisang", type: "organik", icon: "🍌🍃", emoji: "🍌" },
+        { id: 1, name: "🥬 Sisa Sayur", type: "organik", icon: "🥬", emoji: "🥬" },
+        { id: 2, name: "🍎 Apel Busuk", type: "organik", icon: "🍎", emoji: "🍎" },
+        { id: 3, name: "🍂 Daun Kering", type: "organik", icon: "🍂", emoji: "🍂" },
+        { id: 4, name: "🥤 Botol Plastik", type: "anorganik", icon: "🥤", emoji: "🥤" },
+        { id: 5, name: "🥫 Kaleng Minuman", type: "anorganik", icon: "🥫", emoji: "🥫" },
+        { id: 6, name: "📦 Kardus Bekas", type: "anorganik", icon: "📦", emoji: "📦" },
+        { id: 7, name: "🔋 Baterai", type: "anorganik", icon: "🔋", emoji: "🔋" },
+        { id: 8, name: "🍜 Mie Sisa", type: "organik", icon: "🍜", emoji: "🍜" },
+        { id: 9, name: "🍾 Botol Kaca", type: "anorganik", icon: "🍾", emoji: "🍾" }
+    ];
+
+    let currentItems = [];     // item aktif { id, name, type, icon, emoji }
+    let score = 0;
+    let timeLeft = 45;
+    let timerInterval = null;
+    let gameActive = true;
+    let draggedElement = null;
+    let draggedItemId = null;
+
+    // Audio Context & Soundtrack (menggunakan Web Audio untuk suara alam)
+    let audioContext = null;
+    let isMusicPlaying = false;
+    let musicSource = null;
+    let musicGain = null;
+    let soundEnabled = true;
+
+    // Efek suara pendek (buatan)
+    function playSound(type) {
+        if (!soundEnabled) return;
+        if (!audioContext) {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(e) { return; }
+        }
+        // resume jika suspended
+        if (audioContext.state === 'suspended') {
+            audioContext.resume();
+        }
+        const now = audioContext.currentTime;
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        osc.type = 'sine';
+        if (type === 'correct') {
+            osc.frequency.value = 880;
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now+0.4);
+            osc.start();
+            osc.stop(now+0.4);
+        } else if (type === 'wrong') {
+            osc.frequency.value = 440;
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now+0.5);
+            osc.start();
+            osc.stop(now+0.5);
+        } else if (type === 'win') {
+            // nada ceria
+            const notes = [523.25, 659.25, 783.99];
+            notes.forEach((freq, idx) => {
+                const o = audioContext.createOscillator();
+                const g = audioContext.createGain();
+                o.connect(g);
+                g.connect(audioContext.destination);
+                o.frequency.value = freq;
+                g.gain.setValueAtTime(0.15, now+idx*0.12);
+                g.gain.exponentialRampToValueAtTime(0.0001, now+idx*0.12+0.5);
+                o.start(now+idx*0.12);
+                o.stop(now+idx*0.12+0.5);
+            });
+        }
+    }
+
+    // Soundtrack alam: loop burung + ambient (menggunakan Oscillator + noise lembut)
+    function startAmbientMusic() {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (musicSource) {
+            try { musicSource.stop(); } catch(e) {}
+        }
+        if (audioContext.state === 'suspended') {
+            audioContext.resume().then(() => startMusicLoop());
+        } else {
+            startMusicLoop();
+        }
+    }
+
+    function startMusicLoop() {
+        if (!soundEnabled || !audioContext) return;
+        musicGain = audioContext.createGain();
+        musicGain.gain.value = 0.12; // volume latar lembut
+        musicGain.connect(audioContext.destination);
+        // Suara alam: gentle noise + bird chirp sederhana (gunakan oscillator)
+        function addBirdChirp(startTime) {
+            const chirpOsc = audioContext.createOscillator();
+            const chirpGain = audioContext.createGain();
+            chirpOsc.connect(chirpGain);
+            chirpGain.connect(musicGain);
+            chirpOsc.frequency.setValueAtTime(1800, startTime);
+            chirpOsc.frequency.exponentialRampToValueAtTime(2800, startTime+0.15);
+            chirpGain.gain.setValueAtTime(0.08, startTime);
+            chirpGain.gain.exponentialRampToValueAtTime(0.0001, startTime+0.5);
+            chirpOsc.start(startTime);
+            chirpOsc.stop(startTime+0.5);
+        }
+        function addCricket(startTime) {
+            const crick = audioContext.createOscillator();
+            const cGain = audioContext.createGain();
+            crick.connect(cGain);
+            cGain.connect(musicGain);
+            crick.frequency.value = 1200;
+            cGain.gain.setValueAtTime(0.03, startTime);
+            cGain.gain.exponentialRampToValueAtTime(0.0001, startTime+0.2);
+            crick.start(startTime);
+            crick.stop(startTime+0.2);
+        }
+        let ambientInterval;
+        function scheduleSounds() {
+            if (!isMusicPlaying) return;
+            const now = audioContext.currentTime;
+            addBirdChirp(now + 1.2);
+            addCricket(now + 3.5);
+            addBirdChirp(now + 6);
+            addCricket(now + 8.2);
+            ambientInterval = setTimeout(() => { if(isMusicPlaying) scheduleSounds(); }, 9000);
+        }
+        scheduleSounds();
+        // simpan fungsi clear
+        window._ambientInterval = ambientInterval;
+        // juga background noise (white noise halus)
+        const bufferSize = 4096;
+        const noiseNode = (() => {
+            const node = audioContext.createScriptProcessor(bufferSize, 1, 1);
+            node.onaudioprocess = (e) => {
+                if (!isMusicPlaying) return;
+                const output = e.outputBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = (Math.random() - 0.5) * 0.008;
+                }
+            };
+            node.connect(musicGain);
+            return node;
+        })();
+        musicSource = { stop: () => {
+            clearTimeout(window._ambientInterval);
+            if(noiseNode) noiseNode.disconnect();
+        } };
+        isMusicPlaying = true;
+    }
+
+    function stopMusic() {
+        if (musicSource) {
+            clearTimeout(window._ambientInterval);
+            musicSource.stop();
+            musicSource = null;
+        }
+        isMusicPlaying = false;
+        if (audioContext && musicGain) musicGain.disconnect();
+    }
+
+    function toggleMusic() {
+        if (isMusicPlaying) {
+            stopMusic();
+            document.getElementById('audioToggle').innerHTML = '🔇 Musik Alam OFF';
+            soundEnabled = false;
+        } else {
+            soundEnabled = true;
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            audioContext.resume().then(() => {
+                startAmbientMusic();
+                document.getElementById('audioToggle').innerHTML = '🎵 Musik Alam ON';
+            }).catch(e=>console.log);
+        }
+    }
+
+    // Generate daun latar
+    function generateLeaves() {
+        const leafBg = document.getElementById('leafBg');
+        leafBg.innerHTML = '';
+        for(let i=0;i<45;i++) {
+            const leaf = document.createElement('div');
+            leaf.classList.add('leaf');
+            const size = 20 + Math.random() * 45;
+            leaf.style.width = size+'px';
+            leaf.style.height = size+'px';
+            leaf.style.left = Math.random() * 100 + '%';
+            leaf.style.animationDuration = 6 + Math.random() * 12 + 's';
+            leaf.style.animationDelay = Math.random() * 15 + 's';
+            leaf.style.opacity = 0.2 + Math.random() * 0.4;
+            leaf.style.background = `rgba(130, 200, 90, ${0.2+Math.random()*0.3})`;
+            leafBg.appendChild(leaf);
+        }
+    }
+
+    // Render item sampah (drag)
+    function renderTrashItems() {
+        const container = document.getElementById('trashContainer');
+        container.innerHTML = '';
+        currentItems.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'trash-card';
+            card.setAttribute('data-id', item.id);
+            card.setAttribute('data-type', item.type);
+            card.setAttribute('draggable', 'true');
+            card.innerHTML = `
+                <div class="trash-icon">${item.icon || item.emoji}</div>
+                <div class="trash-name">${item.name}</div>
+                <div class="badge-type">${item.type === 'organik' ? '🌱 Organik' : '♻️ Anorganik'}</div>
+            `;
+            // drag event handlers
+            card.addEventListener('dragstart', handleDragStart);
+            card.addEventListener('dragend', handleDragEnd);
+            card.addEventListener('touchstart', handleTouchStart, {passive: false});
+            card.addEventListener('touchmove', handleTouchMove, {passive: false});
+            card.addEventListener('touchend', handleTouchEnd);
+            container.appendChild(card);
+        });
+        document.getElementById('totalItems').innerText = currentItems.length;
+    }
+
+    let touchTargetId = null;
+    function handleTouchStart(e) {
+        if (!gameActive) return;
+        e.preventDefault();
+        const card = e.target.closest(
